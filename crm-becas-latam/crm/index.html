@@ -292,7 +292,7 @@
     const tel = String(l.whatsapp || "").replace(/\D/g, "");
     const c = l.criterios || {};
     const cursoOk = ["2° medio", "3° medio", "4° medio", "Egresado/a"].includes(l.curso) || (Number(l.edad) >= 15 && Number(l.edad) <= 22);
-    const nivelOk = ["Club", "Federado / regional", "Selección nacional", "Universidad", "Club competitivo", "Selección o pro"].includes(l.nivel);
+    const nivelOk = ["Club", "Federado / regional", "Selección nacional", "Universidad"].includes(l.nivel);
 
     $("#d-form").innerHTML = `
       ${n ? "" : `<div class="box">
