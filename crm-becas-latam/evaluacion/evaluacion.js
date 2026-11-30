@@ -1,8 +1,11 @@
 /* =========================================================
    Página corta /evaluacion (tráfico desde ManyChat, palabra PLAN)
+   Guarda cada respuesta en el CRM propio (/api/lead). Nunca en Pipedrive.
    ========================================================= */
 const CONFIG = {
   calendlyUrl: "https://calendly.com/larrondocoach/30min",
+  calendlyCampaign: "plan_landing",
+  leadApi: "/api/lead",
   guideUrl: "https://drive.google.com/file/d/14XFs6co4HzlKO9IEveb70ph4LW3k-bVt/view",
   // Curso mínimo para ofrecer la llamada (3 = 2° medio)
   minLevelForCall: 3,
@@ -29,7 +32,7 @@ const CONFIG = {
   const params = new URLSearchParams(location.search);
   ["utm_source", "utm_medium", "utm_campaign", "utm_content", "ig"].forEach((k) => {
     const v = params.get(k);
-    if (v && !/^\{\{.*\}\}$/.test(v)) form.elements[k].value = v.slice(0, 120);
+    if (v && !/^\{\{.*\}\}$/.test(v.trim())) form.elements[k].value = (k === "ig" ? v.trim().replace(/^@/, "") : v.trim()).slice(0, 120);
   });
   if (!form.elements.utm_campaign.value) form.elements.utm_campaign.value = "plan";
 
@@ -122,9 +125,9 @@ const CONFIG = {
 
     if (form.elements.empresa.value) { showResult(r, data); return; }
 
-    const payload = { ...data, pagina: location.origin + location.pathname };
+    const payload = { ...data, formulario: "plan", motivo: r.motivo || "", pagina: location.origin + location.pathname };
     const sendLead = () =>
-      fetch("/api/lead", {
+      fetch(CONFIG.leadApi, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -144,6 +147,9 @@ const CONFIG = {
     form.hidden = true;
     if (r.qualifies) {
       const url = new URL(CONFIG.calendlyUrl);
+      url.searchParams.set("utm_campaign", CONFIG.calendlyCampaign);
+      if (data.utm_source) url.searchParams.set("utm_source", data.utm_source);
+      if (data.utm_medium) url.searchParams.set("utm_medium", data.utm_medium);
       url.searchParams.set("name", data.nombre || "");
       url.searchParams.set("email", data.email || "");
       url.searchParams.set(

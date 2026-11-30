@@ -79,6 +79,28 @@ const adm = { "x-crm-key": "clave-test" };
   r = await call(crm, { method: "GET", query: { accion: "resumen", key: "cl-test" } });
   const lucas = r.body.leads.find((l) => l.nombre === "Lucas Pérez");
   assert.equal(lucas.fuente, "WhatsApp"); assert.equal(lucas.seguimiento, "2026-11-28"); assert.match(lucas.notasNico, /Joao/);
+  // 5. Página /evaluacion (ManyChat "PLAN"): guarda inversión, Instagram y UTMs; no toca Pipedrive
+  const pdAntes = calls.length;
+  r = await call(lead, { body: { formulario: "plan", quien: "Papá / mamá", deporte: "Fútbol", curso: "3° medio", pais: "Chile",
+    nivel: "Club competitivo", inversion: "Depende qué incluya", nombre: "Ana Soto", email: "ana@test.com", whatsapp: "+56 9 7777 8888",
+    acepta: "Sí", resultado: "Llamada de diagnóstico", motivo: "", ig: "@ana.futbol", utm_source: "instagram", utm_medium: "dm",
+    utm_campaign: "plan", utm_content: "{{cuf_1}}", pagina: "https://becas-latam.vercel.app/evaluacion/", id: "ffffffffffffffff" } });
+  assert.equal(r.code, 200); assert.equal(r.body.nuevo, true); assert.notEqual(r.body.id, "ffffffffffffffff");
+  const ana = JSON.parse(mem.get(r.body.id));
+  assert.equal(ana.instagram, "ana.futbol"); assert.equal(ana.inversion, "Depende qué incluya"); assert.equal(ana.fuente, "Web");
+  assert.equal(ana.respuestas["Inversión"], "Depende qué incluya"); assert.equal(ana.respuestas["Formulario"], "Evaluación PLAN (ManyChat)");
+  assert.equal(ana.utm.campaign, "plan"); assert.equal(ana.utm.medium, "dm"); assert.equal(ana.utm.content, undefined);
+  assert.equal(ana.puntaje, 3 + 2 + 2); assert.equal(ana.temperatura, "Caliente");
+  assert.match(ana.historial[0].texto, /evaluación PLAN/);
+  // Misma persona ya cargada desde Instagram (ig_sync) → se une por usuario de IG, no se duplica
+  await call(mc, { query: { key: "mc-test" }, body: { ig_username: "tomi.golf", deporte: "Golf" } });
+  const n = mem.size;
+  r = await call(lead, { body: { formulario: "plan", nombre: "Tomás Rojas", email: "tomi@test.com", whatsapp: "+56 9 1212 3434",
+    curso: "1° medio", nivel: "Escolar o amateur", inversion: "Hoy nos cuesta", ig: "tomi.golf", resultado: "Guía (muy temprano)", motivo: "temprano" } });
+  assert.equal(r.body.nuevo, false); assert.equal(mem.size, n);
+  const tomi = JSON.parse(mem.get(r.body.id));
+  assert.equal(tomi.fuente, "Instagram"); assert.equal(tomi.email, "tomi@test.com"); assert.equal(tomi.respuestas["Motivo"], "temprano");
+  assert.equal(calls.length, pdAntes, "la página PLAN no debe llamar a Pipedrive");
   console.log("OK: todas las pruebas pasaron");
   console.log(calls.map((c) => c[0] + " " + c[1]).join("\n"));
 })().catch((e) => { console.error("FALLÓ:", e); process.exit(1); });

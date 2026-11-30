@@ -10,6 +10,7 @@ Todos los leads entran al CRM; solo los que Nico califica pasan al Pipedrive de 
 | `api/lead.js` | Recibe la evaluación de la landing y la guarda en el CRM (fuente "Web"). Ya no la manda directo a Pipedrive. |
 | `api/manychat.js` | Entrada para Manychat / Instagram (fuente "Instagram"). Pide `?key=MANYCHAT_SECRET`. |
 | `api/crm.js` | API del panel (clave `CRM_PASSWORD` en el encabezado `x-crm-key`): listar, guardar, borrar y enviar a Pipedrive. También `importar` y `resumen` por GET con `CLAUDE_CRM_KEY`, para que Claude cargue los leads que Nico le dicta por chat. |
+| `evaluacion/` | Página corta `/evaluacion/` para quien llega desde ManyChat con la palabra PLAN (ver abajo). Guarda en el CRM vía `api/lead.js`. |
 | `crm/index.html` | El panel en `/crm/`: lista, filtros por estado, fuente y puntaje, ficha del lead, notas, seguimiento y botón "Enviar a Pipedrive". |
 | `lib/store.js` | Guarda cada lead como un JSON privado en Vercel Blob (`leads/<id>.json`). |
 | `lib/leads.js` | Estados, puntaje (0 a 10) y la regla para no duplicar personas (mismo email, teléfono o Instagram). |
@@ -44,6 +45,19 @@ En el flujo de Instagram, justo después de que la persona termina la encuesta, 
 
 Cualquier otro campo que mandes queda guardado en "Respuestas de la encuesta" de la ficha.
 La misma persona no se duplica: se reconoce por email, teléfono o usuario de Instagram.
+
+## Página /evaluacion (ManyChat "PLAN")
+
+Link para el botón de ManyChat:
+`https://becas-latam.vercel.app/evaluacion/?utm_source=instagram&utm_medium=dm&utm_campaign=plan&ig={{ig_username}}`
+
+- 3 pasos: (1) quién completa, deporte, curso y país; (2) nivel e inversión; (3) nombre, email, WhatsApp y consentimiento.
+- Llamada si cursa **2° medio o más** Y (inversión "Ya lo consideramos" / "Depende qué incluya" **o** nivel "Club competitivo" / "Selección o pro").
+  Ve Calendly con nombre, email y un resumen precargados, con `utm_campaign=plan_landing`.
+- Si no, ve la guía de Drive, con texto distinto si es "muy temprano" o por "inversión".
+- En el CRM queda con fuente Web, las UTMs en "Campaña", el usuario de IG en Instagram (así se une con el lead que ya entró por DM)
+  y en "Respuestas": Formulario, Resultado, Motivo, Completa, Inversión y Consentimiento. El puntaje suma la inversión.
+- Para cambiar los links o la regla: `CONFIG` arriba de `evaluacion/evaluacion.js` (y sube el `?v=` en `evaluacion/index.html`).
 
 ## Archivos que no están en este repo
 

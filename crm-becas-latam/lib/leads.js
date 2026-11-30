@@ -7,24 +7,32 @@ const FUENTES = ["Web", "Instagram", "WhatsApp", "Referido", "Otro"];
 // Campos que el lead (o Nico) puede llenar.
 const CAMPOS = [
   "nombre", "email", "whatsapp", "instagram", "quien", "deporte", "curso", "pais",
-  "nivel", "notas", "ingles", "video", "anioIngreso", "edad",
+  "nivel", "notas", "ingles", "video", "anioIngreso", "edad", "inversion",
 ];
 
 const CURSO_PTS = {
   "7° básico o menos": 0, "8° básico": 0, "1° medio": 1, "2° medio": 3,
   "3° medio": 3, "4° medio": 3, "Egresado/a": 2,
 };
-const NIVEL_PTS = { "Colegio": 0, "Club": 1, "Federado / regional": 2, "Selección nacional": 3, "Universidad": 2 };
+const NIVEL_PTS = {
+  "Colegio": 0, "Club": 1, "Federado / regional": 2, "Selección nacional": 3, "Universidad": 2,
+  // Opciones de la página /evaluacion (ManyChat "PLAN")
+  "Escolar o amateur": 0, "Club competitivo": 2, "Selección o pro": 3,
+};
+// Solo lo pregunta /evaluacion. Reemplaza a notas + inglés, que esa página no pregunta.
+const INVERSION_PTS = { "Ya lo consideramos": 4, "Depende qué incluya": 2, "Hoy nos cuesta": 0 };
 const NOTAS_PTS = { "Regular": 0, "Bien": 1, "Muy bien": 2 };
 const INGLES_PTS = { "Básico": 0, "Intermedio": 1, "Avanzado": 2 };
 
 // Puntaje de 0 a 10 con las respuestas de la evaluación. Solo sirve para ordenar a quién llamar primero.
 function puntuar(l) {
-  const p =
+  let p =
     (CURSO_PTS[l.curso] ?? 0) +
     (NIVEL_PTS[l.nivel] ?? 0) +
     (NOTAS_PTS[l.notas] ?? 0) +
-    (INGLES_PTS[l.ingles] ?? 0);
+    (INGLES_PTS[l.ingles] ?? 0) +
+    (INVERSION_PTS[l.inversion] ?? 0);
+  p = Math.min(p, 10);
   const temperatura = p >= 7 ? "Caliente" : p >= 4 ? "Tibio" : "Frío";
   return { puntaje: p, temperatura };
 }
