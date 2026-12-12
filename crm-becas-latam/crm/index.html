@@ -234,6 +234,10 @@
   const fecha = (iso) => iso ? new Date(iso).toLocaleDateString("es-CL", { day: "numeric", month: "short" }) : "";
   const fechaHora = (iso) => iso ? new Date(iso).toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
   const cls = (s) => String(s).replace(/\s+/g, "-");
+  // Última vez que la persona llegó: cuando entró o cuando volvió a completar una evaluación.
+  const volvio = (l) => (l.historial || []).filter((h) => /^Completó la evaluación/.test(h.texto) && Date.parse(h.fecha) - Date.parse(l.creado) > 60000)
+    .map((h) => h.fecha).sort().pop() || "";
+  const llego = (l) => volvio(l) || String(l.creado || "");
   const activo = (l) => !["Descartado", "En Pipedrive"].includes(l.estado);
 
   function pintar() {
@@ -254,13 +258,14 @@
       if (q && ![l.nombre, l.email, l.whatsapp, l.instagram].some((v) => String(v || "").toLowerCase().includes(q))) return false;
       return true;
     });
+    if (orden === "reciente") rows.sort((a, b) => llego(b).localeCompare(llego(a)));
     if (orden === "puntaje") rows.sort((a, b) => (b.puntaje || 0) - (a.puntaje || 0));
     if (orden === "seguimiento") rows.sort((a, b) => (a.seguimiento || "9999").localeCompare(b.seguimiento || "9999"));
 
     $("#list").innerHTML = rows.length ? rows.map((l) => `
       <button type="button" class="row" data-id="${esc(l.id)}">
         <div><div class="row__name">${esc(l.nombre)}</div>
-          <div class="row__sub">${esc([l.deporte, l.curso, l.pais].filter(Boolean).join(" · ") || "Sin datos deportivos")}</div></div>
+          <div class="row__sub">${esc([l.deporte, l.curso, l.pais].filter(Boolean).join(" · ") || "Sin datos deportivos")}${volvio(l) ? ` · <b>volvió ${esc(fecha(volvio(l)))}</b>` : ""}</div></div>
         <div class="hide-sm row__sub">${esc(l.fuente)} · entró ${esc(fecha(l.creado))}</div>
         <div class="hide-sm"><span class="badge t-${esc(l.temperatura)}">${esc(l.temperatura)} ${esc(l.puntaje)}/10</span></div>
         <div class="hide-sm row__sub ${l.seguimiento && l.seguimiento <= hoy() && activo(l) ? "due" : ""}">${l.seguimiento ? "Seguir: " + esc(fecha(l.seguimiento + "T12:00:00")) : ""}</div>
@@ -292,7 +297,7 @@
     const tel = String(l.whatsapp || "").replace(/\D/g, "");
     const c = l.criterios || {};
     const cursoOk = ["2° medio", "3° medio", "4° medio", "Egresado/a"].includes(l.curso) || (Number(l.edad) >= 15 && Number(l.edad) <= 22);
-    const nivelOk = ["Club", "Federado / regional", "Selección nacional", "Universidad"].includes(l.nivel);
+    const nivelOk = ["Club", "Federado / regional", "Selección nacional", "Universidad", "Club competitivo", "Selección o pro"].includes(l.nivel);
 
     $("#d-form").innerHTML = `
       ${n ? "" : `<div class="box">
